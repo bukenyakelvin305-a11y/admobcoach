@@ -1,1 +1,30 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · AdMob Giants</title><link rel="stylesheet" href="style.css"><script defer src="site.js"></script></head><body><header><a class="brand" href="index.html">◈ AdMob Giants</a><button id="toggle" aria-label="Navigation menu" aria-expanded="false">☰</button><nav id="menu" hidden><a href="index.html">Home</a><a href="starter.html">Free Starter</a><a href="master.html">Master Course</a><a href="launch.html">App Launch</a><a href="payment.html">Payment</a><a href="login.html">Sign in</a><a href="/member">My course</a><a href="about.html">About</a></nav></header><main class="auth"><h1 id="authTitle">Welcome back</h1><p id="authIntro">Sign in to access your account and purchases.</p><form id="auth"><div id="registerFields" hidden><label>Full name<input id="name" type="text" maxlength="100" autocomplete="name" placeholder="Your name"></label><label>Email address<input id="email" type="email" maxlength="190" autocomplete="email" placeholder="you@example.com"></label></div><label>Phone number (include country code)<input id="phone" type="tel" required autocomplete="username" inputmode="tel" placeholder="2567XXXXXXXX"></label><label>Password<input id="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="At least 8 characters"></label><button id="submitAuth" type="submit">Sign in</button></form><p id="status" role="status" aria-live="polite"></p><p class="authSwitch"><span id="switchText">New here?</span> <button type="button" class="textbutton" id="switchMode">Create an account</button></p><footer>Independent learning platform · Not affiliated with Google.</footer></main><script>window.authPage=true;</script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · AdMob Giants</title><link rel="stylesheet" href="style.css"><script defer src="site.js"></script></head><body><header><a class="brand" href="index.html">◈ AdMob Giants</a><button id="toggle" aria-label="Navigation menu" aria-expanded="false">☰</button><nav id="menu" hidden><a href="index.html">Home</a><a href="starter.html">Free Starter</a><a href="master.html">Master Course</a><a href="launch.html">App Launch</a><a href="payment.html">Payment</a><a href="login.html">Sign in</a><a href="/member">My course</a><a href="about.html">About</a></nav></header><main class="auth"><h1 id="authTitle">Welcome back</h1><p id="authIntro">Sign in to access your account and purchases.</p><form id="auth"><div id="registerFields" hidden><label>Full name<input id="name" type="text" maxlength="100" autocomplete="name" placeholder="Your name"></label><label>Email address<input id="email" type="email" maxlength="190" autocomplete="email" placeholder="you@example.com"></label></div><label>Phone number (include country code)<input id="phone" type="tel" required autocomplete="username" inputmode="tel" placeholder="2567XXXXXXXX"></label><label>Password<input id="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="At least 8 characters"></label><button id="submitAuth" type="submit">Sign in</button></form><p id="status" role="status" aria-live="polite"></p>
+<p class="authSwitch"><button type="button" class="textbutton" id="forgotPassword">Forgot password?</button></p>
+<section id="recoveryHelp" class="panel" hidden aria-labelledby="recoveryTitle">
+  <h2 id="recoveryTitle">Need help signing in?</h2>
+  <p>Enter the phone number registered to your account, then contact AdMob Giants support on WhatsApp. Our team will verify that the account belongs to you before helping you recover access.</p>
+  <label for="recoveryPhone">Registered phone number</label>
+  <input id="recoveryPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="2567XXXXXXXX">
+  <button type="button" id="whatsappRecovery">Contact support on WhatsApp</button>
+  <p class="muted">For your security, never send your password or one-time codes to anyone. Support cannot retrieve your old password; account access must be restored through a verified reset.</p>
+  <p><button type="button" class="textbutton" id="closeRecovery">Back to sign in</button></p>
+</section><p class="authSwitch"><span id="switchText">New here?</span> <button type="button" class="textbutton" id="switchMode">Create an account</button></p><footer>Independent learning platform · Not affiliated with Google.</footer></main><script>
+window.authPage=true;
+(() => {
+  const panel=document.getElementById('recoveryHelp');
+  const phone=document.getElementById('recoveryPhone');
+  document.getElementById('forgotPassword').addEventListener('click',()=>{
+    panel.hidden=false;
+    phone.value=document.getElementById('phone').value.trim();
+    phone.focus();
+  });
+  document.getElementById('closeRecovery').addEventListener('click',()=>{panel.hidden=true;});
+  document.getElementById('whatsappRecovery').addEventListener('click',()=>{
+    const number=phone.value.trim();
+    if(!number){phone.focus();phone.setCustomValidity('Enter the phone number registered to your account.');phone.reportValidity();return;}
+    phone.setCustomValidity('');
+    const message='Hello AdMob Giants Support, I forgot my password and need help recovering my account. My registered phone number is: '+number+'. Please guide me through your account ownership verification process.';
+    window.open('https://wa.me/256741169506?text='+encodeURIComponent(message),'_blank','noopener');
+  });
+})();
+</script></body></html>
