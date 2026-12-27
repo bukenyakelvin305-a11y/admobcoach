@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, phone TEXT NOT NULL, package TEXT NOT NULL, amount INTEGER NOT NULL, status TEXT NOT NULL, session_id TEXT UNIQUE, transaction_id TEXT UNIQUE);
