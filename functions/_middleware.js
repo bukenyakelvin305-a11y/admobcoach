@@ -16,7 +16,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
 const prices = { master: 15000, launch: 150000 };
-const packageNames = { master: 'Mentorship', launch: 'APP and Account set up' };
+const packageNames = { master: 'Mentorship', launch: 'Buy APP' };
 const cookieHeader = token => `session=${token}; Path=/; Max-Age=604800; Secure; HttpOnly; SameSite=Lax`;
 const clearCookie = 'session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax';
 
