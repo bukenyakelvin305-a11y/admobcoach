@@ -29,7 +29,7 @@ DEPLOYMENT
 
 PAYMENT FLOW
 - The server chooses the package and price; browser-submitted prices are never trusted.
-- Master Course: UGX 15,000. App Launch: UGX 150,000.
+- Mentorship: UGX 15,000. APP and Account set up: UGX 150,000.
 - Cloudflare creates a unique NardoPay hosted payment link for each order.
 - The link includes a server-generated order_id and webhook URL.
 - The browser return page never grants access. Only a correctly signed payment.completed webhook with matching order ID, exact amount, currency and live/test mode activates access.
@@ -52,5 +52,8 @@ IMPORTANT BEFORE GOING LIVE
 - Add Cloudflare rate limiting for /api/login and /api/register, and plan password reset plus phone/email ownership verification before broad public launch.
 - Publish privacy, terms and refund information.
 - Test registration → sign-in → test checkout → signed webhook → account activation.
-- The App Launch package describes a service. Confirm the exact scope and delivery timeline before accepting payment.
+- The APP and Account set up package describes a service. Confirm the exact scope and delivery timeline before accepting payment.
 - AdMob Giants is independent and not affiliated with Google. No earnings or platform approvals are guaranteed.
+
+
+V12: Customer accounts, registration, sign-in, member dashboard and password recovery have been removed. NardoPay hosted checkout remains enabled. Customers enter their name and WhatsApp number at checkout; verified payments are recorded and fulfilment is handled manually by the AdMob Giants team. Existing D1 tables may remain unused. Keep DB binding and NARDOPAY_API_KEY, NARDOPAY_WEBHOOK_SECRET, NARDOPAY_LIVE_MODE settings.
