@@ -57,3 +57,7 @@ IMPORTANT BEFORE GOING LIVE
 
 
 V12: Customer accounts, registration, sign-in, member dashboard and password recovery have been removed. NardoPay hosted checkout remains enabled. Customers enter their name and WhatsApp number at checkout; verified payments are recorded and fulfilment is handled manually by the AdMob Giants team. Existing D1 tables may remain unused. Keep DB binding and NARDOPAY_API_KEY, NARDOPAY_WEBHOOK_SECRET, NARDOPAY_LIVE_MODE settings.
+
+
+IMPORTANT: FIX FOR D1 FOREIGN KEY ERROR (GUEST CHECKOUT)
+This version removes the old orders.phone -> users.phone foreign-key requirement because checkout no longer creates customer accounts. Before deploying this version, open Cloudflare Dashboard > Workers & Pages > D1 > your DB > Console and run the SQL in migration_guest_checkout.sql. This migration preserves existing orders and does not delete the D1 database. Do not run schema.sql against an existing database. Deploy the website files after the migration completes.

@@ -26,8 +26,7 @@ CREATE TABLE IF NOT EXISTS orders (
   status TEXT NOT NULL DEFAULT 'pending',
   provider_id TEXT,
   created_at INTEGER NOT NULL,
-  paid_at INTEGER,
-  FOREIGN KEY(phone) REFERENCES users(phone)
+  paid_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS orders_phone_idx ON orders(phone);
 
