@@ -29,7 +29,7 @@ DEPLOYMENT
 
 PAYMENT FLOW
 - The server chooses the package and price; browser-submitted prices are never trusted.
-- Mentorship: UGX 15,000. APP and Account set up: UGX 150,000.
+- Mentorship: UGX 15,000. Buy APP: UGX 150,000.
 - Cloudflare creates a unique NardoPay hosted payment link for each order.
 - The link includes a server-generated order_id and webhook URL.
 - The browser return page never grants access. Only a correctly signed payment.completed webhook with matching order ID, exact amount, currency and live/test mode activates access.
@@ -52,7 +52,7 @@ IMPORTANT BEFORE GOING LIVE
 - Add Cloudflare rate limiting for /api/login and /api/register, and plan password reset plus phone/email ownership verification before broad public launch.
 - Publish privacy, terms and refund information.
 - Test registration → sign-in → test checkout → signed webhook → account activation.
-- The APP and Account set up package describes a service. Confirm the exact scope and delivery timeline before accepting payment.
+- The Buy APP package describes a service. Confirm the exact scope and delivery timeline before accepting payment.
 - AdMob Giants is independent and not affiliated with Google. No earnings or platform approvals are guaranteed.
 
 
