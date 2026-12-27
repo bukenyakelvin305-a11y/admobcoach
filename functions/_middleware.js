@@ -176,8 +176,14 @@ export async function onRequest({ request, env, next }) {
         try {
           await db.prepare('INSERT INTO users(phone,name,email,salt,pass,approved) VALUES(?,?,?,?,?,1)')
             .bind(phone, name, email, salt, await passwordHash(password, salt)).run();
-        } catch {
-          return json({ error: 'This phone number is already registered. Please sign in instead.' }, 409);
+        } catch (error) {
+          const message = String(error?.message || error || '');
+          if (/UNIQUE constraint failed:\s*users\.phone/i.test(message) ||
+              /UNIQUE constraint failed.*users\.phone/i.test(message)) {
+            return json({ error: 'This phone number is already registered. Please sign in instead.' }, 409);
+          }
+          console.error('AdMob Giants registration database error:', message);
+          return json({ error: 'We could not create your account because of a database problem. Please try again later or contact support.' }, 500);
         }
       }
 
