@@ -16,7 +16,7 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
 const prices = { master: 15000, launch: 150000 };
-const packageNames = { master: 'Master Course', launch: 'App Launch Package' };
+const packageNames = { master: 'Mentorship', launch: 'APP and Account set up' };
 const cookieHeader = token => `session=${token}; Path=/; Max-Age=604800; Secure; HttpOnly; SameSite=Lax`;
 const clearCookie = 'session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax';
 
@@ -110,12 +110,8 @@ async function handleNardoPayWebhook(request, env, db) {
   if (!insert.meta || insert.meta.changes === 0) return json({ received: true, duplicate: true });
 
   if (event.event === 'payment.completed') {
-    await db.batch([
-      db.prepare("UPDATE orders SET status='paid',provider_id=?,paid_at=? WHERE tx_ref=? AND status='pending'")
-        .bind(transactionId, Date.now(), orderId),
-      db.prepare(`UPDATE users SET ${order.package}=1 WHERE phone=? AND EXISTS (SELECT 1 FROM orders WHERE tx_ref=? AND status='paid')`)
-        .bind(order.phone, orderId)
-    ]);
+    await db.prepare("UPDATE orders SET status='paid',provider_id=?,paid_at=? WHERE tx_ref=? AND status='pending'")
+      .bind(transactionId, Date.now(), orderId).run();
   } else {
     await db.prepare("UPDATE orders SET status='failed',provider_id=? WHERE tx_ref=? AND status='pending'")
       .bind(transactionId, orderId).run();
@@ -124,7 +120,7 @@ async function handleNardoPayWebhook(request, env, db) {
 }
 
 function paymentResultPage(title, message, success) {
-  return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment status · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="result"><div class="resultMark">${success ? '✓' : '!'}</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><a class="button" href="/member">Go to my account</a><p><a href="/payment.html">Return to checkout</a></p></main></html>`);
+  return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment status · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="result"><div class="resultMark">${success ? '✓' : '!'}</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><a class="button" href="https://wa.me/256741169506">Contact support on WhatsApp</a><p><a href="/payment.html">Return to checkout</a></p></main></html>`);
 }
 
 export async function onRequest({ request, env, next }) {
@@ -144,6 +140,32 @@ export async function onRequest({ request, env, next }) {
   if (path === '/api/nardopay-webhook') {
     if (request.method !== 'POST') return json({ error: 'POST required' }, 405);
     return handleNardoPayWebhook(request, env, db);
+  }
+
+  // Public NardoPay checkout: no customer account or session is required.
+  if (path === '/api/checkout') {
+    if (request.method !== 'POST') return json({ error: 'POST required' }, 405);
+    if (!db) return json({ error: 'Payment database is unavailable.' }, 503);
+    if (!originIsValid(request, url)) return json({ error: 'Invalid request origin.' }, 403);
+    let body; try { body = await request.json(); } catch { return json({ error: 'Invalid request body.' }, 400); }
+    if (!env.NARDOPAY_API_KEY || !env.NARDOPAY_WEBHOOK_SECRET || !env.NARDOPAY_LIVE_MODE) return json({ error: 'Secure NardoPay checkout is not configured yet.' }, 503);
+    const selected = String(body.package || '');
+    const name = String(body.name || '').trim().slice(0,100);
+    const phone = String(body.phone || '').replace(/[+\s()-]/g, '');
+    const email = String(body.email || '').trim().toLowerCase().slice(0,190);
+    if (!Object.hasOwn(prices, selected)) return json({ error: 'Choose a valid package.' }, 400);
+    if (name.length < 2 || !/^\d{9,15}$/.test(phone)) return json({ error: 'Enter your name and a valid WhatsApp number.' }, 400);
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Enter a valid email address.' }, 400);
+    const amount = prices[selected], txRef = `AG-${Date.now()}-${randomHex().slice(0,12)}`;
+    try {
+      await db.prepare('INSERT INTO orders(tx_ref,phone,package,amount,currency,status,created_at) VALUES(?,?,?,?,?,?,?)').bind(txRef, phone, selected, amount, 'UGX', 'pending', Date.now()).run();
+      const result = await createNardoPayLink(env, { link_type:'payment', product_name:packageNames[selected], amount_mode:'fixed', amount, currency:'UGX', description:`${packageNames[selected]} for ${name}`, metadata:{order_id:txRef,package:selected,customer_phone:phone,customer_name:name,customer_email:email}, webhook_url:`${url.origin}/api/nardopay-webhook`, redirect_url:`${url.origin}/payment-return?order_id=${encodeURIComponent(txRef)}`, thank_you_message:'Thank you for choosing AdMob Giants. Our team will contact you after payment confirmation.' });
+      return json({ link: result.url });
+    } catch(error) {
+      await db.prepare('UPDATE orders SET status=? WHERE tx_ref=?').bind('failed',txRef).run().catch(()=>{});
+      console.error('NardoPay checkout error:', error?.message || error);
+      return json({ error: error.message || 'Could not connect to NardoPay. Please try again.' }, 502);
+    }
   }
 
   if (path.startsWith('/api/')) {
@@ -200,36 +222,6 @@ export async function onRequest({ request, env, next }) {
     const user = await currentUser(request, db);
     if (!user) return json({ error: 'Please sign in before continuing.' }, 401);
 
-    if (path === '/api/checkout') {
-      if (!env.NARDOPAY_API_KEY || !env.NARDOPAY_WEBHOOK_SECRET || !env.NARDOPAY_LIVE_MODE) {
-        return json({ error: 'Secure NardoPay checkout is not configured yet. Please try again later.' }, 503);
-      }
-      const selected = String(body.package || '');
-      if (!Object.hasOwn(prices, selected)) return json({ error: 'Choose a valid package.' }, 400);
-      if (!user.email) return json({ error: 'Add an email address to your account before paying.' }, 400);
-      const amount = prices[selected];
-      const txRef = `AG-${Date.now()}-${randomHex().slice(0, 12)}`;
-      await db.prepare('INSERT INTO orders(tx_ref,phone,package,amount,currency,status,created_at) VALUES(?,?,?,?,?,?,?)')
-        .bind(txRef, user.phone, selected, amount, 'UGX', 'pending', Date.now()).run();
-      try {
-        const result = await createNardoPayLink(env, {
-          link_type: 'payment',
-          product_name: packageNames[selected],
-          amount_mode: 'fixed',
-          amount,
-          currency: 'UGX',
-          description: selected === 'master' ? 'AdMob Giants Master Course access' : 'AdMob Giants App Launch Package',
-          metadata: { order_id: txRef, package: selected, customer_phone: user.phone },
-          webhook_url: `${url.origin}/api/nardopay-webhook`,
-          redirect_url: `${url.origin}/payment-return?order_id=${encodeURIComponent(txRef)}`,
-          thank_you_message: 'Thank you for choosing AdMob Giants. Your course access will activate after payment confirmation.'
-        });
-        return json({ link: result.url });
-      } catch (error) {
-        await db.prepare('UPDATE orders SET status=? WHERE tx_ref=?').bind('failed', txRef).run();
-        return json({ error: error.message || 'Could not connect to NardoPay. Please try again.' }, 502);
-      }
-    }
 
     if (path === '/api/admin') {
       if (!env.ADMIN_KEY || request.headers.get('Authorization') !== `Bearer ${env.ADMIN_KEY}`) return json({ error: 'Forbidden.' }, 403);
@@ -244,27 +236,15 @@ export async function onRequest({ request, env, next }) {
   }
 
   if (path === '/payment-return') {
-    if (!db) return paymentResultPage('Payment processing', 'Your payment is being checked. Please contact support if your account does not update.', false);
-    const user = await currentUser(request, db);
-    if (!user) return Response.redirect(`${url.origin}/login.html?next=%2Fmember`, 302);
+    if (!db) return paymentResultPage('Payment processing', 'Your payment is being checked. Please contact support if you need help.', false);
     const orderId = url.searchParams.get('order_id') || '';
-    const order = await db.prepare('SELECT package,status FROM orders WHERE tx_ref=? AND phone=?').bind(orderId, user.phone).first();
-    if (!order) return paymentResultPage('Payment status unavailable', 'We could not find that order on your account. Please contact support.', false);
-    if (order.status === 'paid') return paymentResultPage('Payment confirmed', `${packageNames[order.package]} is active on your account.`, true);
+    const order = await db.prepare('SELECT package,status,phone FROM orders WHERE tx_ref=?').bind(orderId).first();
+    if (!order) return paymentResultPage('Payment status unavailable', 'We could not find that order. Please contact support.', false);
+    if (order.status === 'paid') return paymentResultPage('Payment confirmed', `${packageNames[order.package]} payment is confirmed. Our team will contact you on WhatsApp at ${order.phone} to arrange access or delivery.`, true);
     if (order.status === 'failed') return paymentResultPage('Payment not completed', 'The payment was not completed. You can return to checkout and try again.', false);
-    return paymentResultPage('Payment is being confirmed', 'NardoPay has returned you to the site. Your course access will activate automatically after the signed payment confirmation arrives. You can check your account shortly.', false);
+    return paymentResultPage('Payment is being confirmed', 'Your payment is awaiting NardoPay confirmation. Our team will contact you after confirmation.', false);
   }
 
-  if (path === '/member') {
-    if (!db) return Response.redirect(`${url.origin}/login.html`, 302);
-    const user = await currentUser(request, db);
-    if (!user) return Response.redirect(`${url.origin}/login.html?next=%2Fmember`, 302);
-    const recentOrders = await db.prepare('SELECT package,amount,status,created_at FROM orders WHERE phone=? ORDER BY created_at DESC LIMIT 5').bind(user.phone).all();
-    const ordersHtml = (recentOrders.results || []).map(order =>
-      `<li>${escapeHtml(packageNames[order.package] || order.package)} — UGX ${Number(order.amount).toLocaleString('en-UG')} — ${escapeHtml(order.status)}</li>`
-    ).join('');
-    return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My account · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="member"><a class="brand" href="/index.html">◈ AdMob Giants</a><h1>My account</h1><p>Welcome, ${escapeHtml(user.name || user.phone)}.</p><p class="muted">${escapeHtml(user.email || '')} · ${escapeHtml(user.phone)}</p><section class="panel"><h2>Your access</h2><p>Master Course: <strong>${user.master ? 'Active' : 'Not active'}</strong></p><p>App Launch: <strong>${user.launch ? 'Active' : 'Not active'}</strong></p><a class="button" href="/payment.html">Choose a package</a></section><section class="panel"><h2>Recent payments</h2>${ordersHtml ? `<ul>${ordersHtml}</ul>` : '<p>No payments yet.</p>'}</section><p><a href="/starter.html">Free lessons</a> · <a href="/index.html">Home</a> · <a href="https://wa.me/256741169506?text=Hello%20AdMob%20Giants%2C%20I%20need%20account%20support." target="_blank" rel="noopener">WhatsApp support</a></p><button id="logout">Sign out</button></main><script>document.getElementById('logout').onclick=async()=>{await fetch('/api/logout',{method:'POST'});location.href='/login.html'}</script></html>`);
-  }
 
   return next();
 }
