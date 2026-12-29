@@ -15,7 +15,7 @@ const html = (body, status = 200) => new Response(body, {
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
-const prices = { master: 15000, launch: 150000 };
+const prices = { master: 95700, launch: 191400 };
 const packageNames = { master: 'Mentorship', launch: 'Buy APP' };
 const cookieHeader = token => `session=${token}; Path=/; Max-Age=604800; Secure; HttpOnly; SameSite=Lax`;
 const clearCookie = 'session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax';
@@ -119,8 +119,22 @@ async function handleNardoPayWebhook(request, env, db) {
   return json({ received: true });
 }
 
-function paymentResultPage(title, message, success) {
-  return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Payment status · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="result"><div class="resultMark">${success ? '✓' : '!'}</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><a class="button" href="https://wa.me/256741169506">Contact support on WhatsApp</a><p><a href="/payment.html">Return to checkout</a></p></main></html>`);
+function welcomePage(order) {
+  const app = order.package === 'launch';
+  const name = app ? 'App setup' : 'Mentorship';
+  const items = app
+    ? ['An app under your own name', 'Help creating your AdMob account and ad units', 'One-on-one ad integration and testing', 'Publishing and report guidance']
+    : ['One-on-one WhatsApp classes, beginner to advanced', 'The monetization ebook', 'Help setting up your AdMob account', 'Daily AdMob tips'];
+  const ready = app
+    ? ['Choose an app name and any logo or colours', 'Have a Google account ready', 'Never send us your passwords']
+    : ['Read the free lessons', 'Have a Google account ready', 'Note your questions and the times you can learn'];
+  const list = a => `<ul>${a.map(i => `<li>${i}</li>`).join('')}</ul>`;
+  const text = encodeURIComponent(`Hello AdMob Giants, I have paid for ${name}. Order: ${order.tx_ref}. Amount: UGX ${order.amount}. Please confirm my payment.`);
+  return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcome · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="member"><h1>Payment confirmed. Welcome to ${name}</h1><p>Order ${escapeHtml(order.tx_ref)}</p><p><strong>Step 1: send us your confirmation.</strong> Tap the button, then press send in WhatsApp.</p><a class="button" href="https://wa.me/256741169506?text=${text}">Send confirmation on WhatsApp</a><section class="panel"><h2>What you get</h2>${list(items)}</section><section class="panel"><h2>Get ready</h2>${list(ready)}</section><p><a href="/earnings.html">Read how AdMob earnings work</a></p></main></html>`);
+}
+
+function paymentResultPage(title, message, success, refresh) {
+  return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh ? `<meta http-equiv="refresh" content="${refresh}">` : ''}<title>Payment status · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="result"><div class="resultMark">${success ? '✓' : '!'}</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><a class="button" href="https://wa.me/256741169506">Contact support on WhatsApp</a><p><a href="/payment.html">Return to checkout</a></p></main></html>`);
 }
 
 export async function onRequest({ request, env, next }) {
@@ -132,7 +146,7 @@ export async function onRequest({ request, env, next }) {
   const publicFiles = new Set([
     '/', '/index.html', '/login.html', '/payment.html', '/starter.html',
     '/day1.html', '/day2.html', '/day3.html', '/master.html', '/launch.html',
-    '/about.html', '/style.css', '/site.js', '/checkout.js', '/progress.js',
+    '/about.html', '/earnings.html', '/refund.html', '/privacy.html', '/terms.html', '/style.css', '/site.js', '/checkout.js', '/progress.js',
     '/favicon.ico', '/robots.txt'
   ]);
   if (publicFiles.has(path) || path.startsWith('/assets/')) return next();
@@ -238,11 +252,11 @@ export async function onRequest({ request, env, next }) {
   if (path === '/payment-return') {
     if (!db) return paymentResultPage('Payment processing', 'Your payment is being checked. Please contact support if you need help.', false);
     const orderId = url.searchParams.get('order_id') || '';
-    const order = await db.prepare('SELECT package,status,phone FROM orders WHERE tx_ref=?').bind(orderId).first();
+    const order = await db.prepare('SELECT tx_ref,package,status,phone,amount FROM orders WHERE tx_ref=?').bind(orderId).first();
     if (!order) return paymentResultPage('Payment status unavailable', 'We could not find that order. Please contact support.', false);
-    if (order.status === 'paid') return paymentResultPage('Payment confirmed', `${packageNames[order.package]} payment is confirmed. Our team will contact you on WhatsApp at ${order.phone} to arrange access or delivery.`, true);
+    if (order.status === 'paid') return welcomePage(order);
     if (order.status === 'failed') return paymentResultPage('Payment not completed', 'The payment was not completed. You can return to checkout and try again.', false);
-    return paymentResultPage('Payment is being confirmed', 'Your payment is awaiting NardoPay confirmation. Our team will contact you after confirmation.', false);
+    return paymentResultPage('Payment is being confirmed', 'This page checks again every 10 seconds. Please keep it open.', false, 10);
   }
 
 
