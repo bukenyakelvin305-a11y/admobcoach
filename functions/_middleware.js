@@ -15,7 +15,7 @@ const html = (body, status = 200) => new Response(body, {
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
-const prices = { master: 95700, launch: 191400 };
+const prices = { master: 38200, launch: 191400 };
 const packageNames = { master: 'Mentorship', launch: 'Buy APP' };
 const cookieHeader = token => `session=${token}; Path=/; Max-Age=604800; Secure; HttpOnly; SameSite=Lax`;
 const clearCookie = 'session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax';
