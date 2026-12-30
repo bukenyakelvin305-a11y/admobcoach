@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const pkg=$('package');
 const queryPackage=new URLSearchParams(location.search).get('package');
 if(queryPackage==='launch')pkg.value='launch';
-function update(){const launch=pkg.value==='launch';$('item').textContent=launch?'App setup':'Mentorship';$('desc').textContent=launch?'App package with one-on-one AdMob account setup, app addition, ad unit configuration and ad integration guidance.':'Lifetime course access, ebook and personal coaching.';$('total').textContent=launch?'$50 (UGX 191,400)':'$25 (UGX 95,700)';}
+function update(){const launch=pkg.value==='launch';$('item').textContent=launch?'App setup':'Mentorship';$('desc').textContent=launch?'App package with one-on-one AdMob account setup, app addition, ad unit configuration and ad integration guidance.':'Lifetime course access, ebook and personal coaching.';$('total').textContent=launch?'$50 (UGX 191,400)':'$9.99 (UGX 38,200)';}
 update();pkg.addEventListener('change',update);
 $('continue').addEventListener('click',async()=>{
  const button=$('continue'),status=$('checkoutStatus');status.textContent='';

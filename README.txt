@@ -29,7 +29,7 @@ DEPLOYMENT
 
 PAYMENT FLOW
 - The server chooses the package and price; browser-submitted prices are never trusted.
-- Mentorship: UGX 95,700 (USD 25). Buy APP: UGX 191,400 (USD 50).
+- Mentorship: UGX 38,200 (USD 9.99). Buy APP: UGX 191,400 (USD 50).
 - Cloudflare creates a unique NardoPay hosted payment link for each order.
 - The link includes a server-generated order_id and webhook URL.
 - The browser return page never grants access. Only a correctly signed payment.completed webhook with matching order ID, exact amount, currency and live/test mode activates access.

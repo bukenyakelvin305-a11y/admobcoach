@@ -30,3 +30,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offse
 @media(min-width:800px){#toggle{display:none}#menu,#menu[hidden]{display:flex;position:static;border:0;box-shadow:none;padding:0;background:none}#menu a{padding:8px 11px;font-size:15px}}
 
 .reading p{max-width:68ch;line-height:1.7}.reading h3{margin:24px 0 8px}
+
+#player{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
+.playlist{list-style:none;padding:0}
+.playlist button{width:100%;text-align:left;margin:4px 0;padding:10px;border:1px solid #4274f4;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.playlist button[aria-pressed="true"]{background:#4274f4;color:#fff}
