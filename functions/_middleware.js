@@ -15,6 +15,8 @@ const html = (body, status = 200) => new Response(body, {
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
+// Shown only on the paid welcome page. Never put this in a public HTML or JS file.
+const TELEGRAM_CHANNEL_URL = 'https://t.me/+8XgCY_JQGh44MjU0';
 const prices = { master: 38200, launch: 191400 };
 const packageNames = { master: 'Mentorship', launch: 'Buy APP' };
 const cookieHeader = token => `session=${token}; Path=/; Max-Age=604800; Secure; HttpOnly; SameSite=Lax`;
@@ -130,7 +132,7 @@ function welcomePage(order) {
     : ['Read the free lessons', 'Have a Google account ready', 'Note your questions and the times you can learn'];
   const list = a => `<ul>${a.map(i => `<li>${i}</li>`).join('')}</ul>`;
   const text = encodeURIComponent(`Hello AdMob Giants, I have paid for ${name}. Order: ${order.tx_ref}. Amount: UGX ${order.amount}. Please confirm my payment.`);
-  return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcome · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="member"><h1>Payment confirmed. Welcome to ${name}</h1><p>Order ${escapeHtml(order.tx_ref)}</p><p><strong>Step 1: send us your confirmation.</strong> Tap the button, then press send in WhatsApp.</p><a class="button" href="https://wa.me/256741169506?text=${text}">Send confirmation on WhatsApp</a><section class="panel"><h2>What you get</h2>${list(items)}</section><section class="panel"><h2>Get ready</h2>${list(ready)}</section><p><a href="/earnings.html">Read how AdMob earnings work</a></p></main></html>`);
+  return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcome · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="member"><h1>Payment confirmed. Welcome to ${name}</h1><p>Order ${escapeHtml(order.tx_ref)}</p><p><strong>Step 1: join our private Telegram channel.</strong></p><a class="button" href="${TELEGRAM_CHANNEL_URL}">Join the Telegram channel</a><p><strong>Step 2: send us your confirmation.</strong> Tap the button, then press send in WhatsApp.</p><a class="button" href="https://wa.me/256741169506?text=${text}">Send confirmation on WhatsApp</a><section class="panel"><h2>What you get</h2>${list(items)}</section><section class="panel"><h2>Get ready</h2>${list(ready)}</section><p><a href="/earnings.html">Read how AdMob earnings work</a></p></main></html>`);
 }
 
 function paymentResultPage(title, message, success, refresh) {
