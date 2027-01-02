@@ -15,8 +15,8 @@ const html = (body, status = 200) => new Response(body, {
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[c]));
-// Shown only on the paid welcome page. Never put this in a public HTML or JS file.
-const TELEGRAM_CHANNEL_URL = 'https://t.me/+8XgCY_JQGh44MjU0';
+// Used only to redirect paid orders. Never put this in a public HTML or JS file.
+const TELEGRAM_GROUP_URL = 'https://t.me/+8XgCY_JQGh44MjU0';
 const prices = { master: 38200, launch: 191400 };
 const packageNames = { master: 'Mentorship', launch: 'Buy APP' };
 const cookieHeader = token => `session=${token}; Path=/; Max-Age=604800; Secure; HttpOnly; SameSite=Lax`;
@@ -121,20 +121,6 @@ async function handleNardoPayWebhook(request, env, db) {
   return json({ received: true });
 }
 
-function welcomePage(order) {
-  const app = order.package === 'launch';
-  const name = app ? 'App setup' : 'Mentorship';
-  const items = app
-    ? ['An app under your own name', 'Help creating your AdMob account and ad units', 'One-on-one ad integration and testing', 'Publishing and report guidance']
-    : ['One-on-one WhatsApp classes, beginner to advanced', 'The monetization ebook', 'Help setting up your AdMob account', 'Daily AdMob tips'];
-  const ready = app
-    ? ['Choose an app name and any logo or colours', 'Have a Google account ready', 'Never send us your passwords']
-    : ['Read the free lessons', 'Have a Google account ready', 'Note your questions and the times you can learn'];
-  const list = a => `<ul>${a.map(i => `<li>${i}</li>`).join('')}</ul>`;
-  const text = encodeURIComponent(`Hello AdMob Giants, I have paid for ${name}. Order: ${order.tx_ref}. Amount: UGX ${order.amount}. Please confirm my payment.`);
-  return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcome · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="member"><h1>Payment confirmed. Welcome to ${name}</h1><p>Order ${escapeHtml(order.tx_ref)}</p><p><strong>Step 1: join our private Telegram channel.</strong></p><a class="button" href="${TELEGRAM_CHANNEL_URL}">Join the Telegram channel</a><p><strong>Step 2: send us your confirmation.</strong> Tap the button, then press send in WhatsApp.</p><a class="button" href="https://wa.me/256741169506?text=${text}">Send confirmation on WhatsApp</a><section class="panel"><h2>What you get</h2>${list(items)}</section><section class="panel"><h2>Get ready</h2>${list(ready)}</section><p><a href="/earnings.html">Read how AdMob earnings work</a></p></main></html>`);
-}
-
 function paymentResultPage(title, message, success, refresh) {
   return html(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${refresh ? `<meta http-equiv="refresh" content="${refresh}">` : ''}<title>Payment status · AdMob Giants</title><link rel="stylesheet" href="/style.css"><main class="result"><div class="resultMark">${success ? '✓' : '!'}</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p><a class="button" href="https://wa.me/256741169506">Contact support on WhatsApp</a><p><a href="/payment.html">Return to checkout</a></p></main></html>`);
 }
@@ -175,7 +161,7 @@ export async function onRequest({ request, env, next }) {
     const amount = prices[selected], txRef = `AG-${Date.now()}-${randomHex().slice(0,12)}`;
     try {
       await db.prepare('INSERT INTO orders(tx_ref,phone,package,amount,currency,status,created_at) VALUES(?,?,?,?,?,?,?)').bind(txRef, phone, selected, amount, 'UGX', 'pending', Date.now()).run();
-      const result = await createNardoPayLink(env, { link_type:'payment', product_name:packageNames[selected], amount_mode:'fixed', amount, currency:'UGX', description:`${packageNames[selected]} for ${name}`, metadata:{order_id:txRef,package:selected,customer_phone:phone,customer_name:name,customer_email:email}, webhook_url:`${url.origin}/api/nardopay-webhook`, redirect_url:`${url.origin}/payment-return?order_id=${encodeURIComponent(txRef)}`, thank_you_message:'Thank you for choosing AdMob Giants. Our team will contact you after payment confirmation.' });
+      const result = await createNardoPayLink(env, { link_type:'payment', product_name:packageNames[selected], amount_mode:'fixed', amount, currency:'UGX', description:`${packageNames[selected]} for ${name}`, metadata:{order_id:txRef,package:selected,customer_phone:phone,customer_name:name,customer_email:email}, webhook_url:`${url.origin}/api/nardopay-webhook`, redirect_url:`${url.origin}/payment-return?order_id=${encodeURIComponent(txRef)}`, thank_you_message:'Thank you for choosing AdMob Giants. You will be directed to our private Telegram group after payment confirmation.' });
       return json({ link: result.url });
     } catch(error) {
       await db.prepare('UPDATE orders SET status=? WHERE tx_ref=?').bind('failed',txRef).run().catch(()=>{});
@@ -256,7 +242,7 @@ export async function onRequest({ request, env, next }) {
     const orderId = url.searchParams.get('order_id') || '';
     const order = await db.prepare('SELECT tx_ref,package,status,phone,amount FROM orders WHERE tx_ref=?').bind(orderId).first();
     if (!order) return paymentResultPage('Payment status unavailable', 'We could not find that order. Please contact support.', false);
-    if (order.status === 'paid') return welcomePage(order);
+    if (order.status === 'paid') return new Response(null, { status: 302, headers: { Location: TELEGRAM_GROUP_URL, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
     if (order.status === 'failed') return paymentResultPage('Payment not completed', 'The payment was not completed. You can return to checkout and try again.', false);
     return paymentResultPage('Payment is being confirmed', 'This page checks again every 10 seconds. Please keep it open.', false, 10);
   }
